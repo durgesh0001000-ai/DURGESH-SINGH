@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Dice</title>
+<style>
+  body { background:#0f1923; color:#fff; font-family:sans-serif; text-align:center; padding:15px; margin:0; }
+  .box { max-width:380px; margin:auto; background:#1a2c38; padding:15px; border-radius:10px; }
+  .top { display:flex; justify-content:space-between; font-size:18px; font-weight:bold; margin-bottom:15px; }
+  .bal { color:#00e701; }
+  .result { font-size:46px; font-weight:bold; margin:15px 0; color:#ffd700; }
+  input[type=number], button { width:100%; padding:12px; margin:6px 0; border-radius:6px; border:none; font-size:16px; box-sizing:border-box; }
+  input[type=number] { background:#0f1923; color:#fff; border:1px solid #2f4553; }
+  input[type=range] { width:100%; margin:15px 0; }
+  button { background:#00e701; color:#000; font-weight:bold; cursor:pointer; }
+  a { display:inline-block; margin-top:15px; color:#9ab; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="top"><span>🎲 ROYAL DICE</span><span class="bal">₹<span id="bal">1000</span></span></div>
+  <div class="result" id="res">50.00</div>
+  <div id="info" style="color:#9ab;margin-bottom:10px;">Roll Under <b>50</b> to Win <b>1.96x</b></div>
+  <input type="range" id="slider" min="5" max="95" value="50" oninput="upd()">
+  <input type="number" id="bet" value="50" min="10" placeholder="Bet Amount">
+  <button onclick="roll()">Roll Dice</button>
+  <a href="index.html">← Back to Lobby</a>
+</div>
+<script>
+let bal = parseFloat(localStorage.getItem('casino_balance')) || 1000;
+document.getElementById('bal').innerText = bal.toFixed(2);
+
+function upd() {
+  let target = parseInt(document.getElementById('slider').value);
+  let mult = (98 / target).toFixed(2);
+  document.getElementById('info').innerHTML = `Roll Under <b>${target}</b> to Win <b>${mult}x</b>`;
+}
+
+function roll() {
+  let bet = parseFloat(document.getElementById('bet').value);
+  let target = parseInt(document.getElementById('slider').value);
+  if (!bet || bet <= 0 || bet > bal) return alert('Sahi amount daalein!');
+  bal -= bet;
+  let num = (Math.random() * 100).toFixed(2);
+  let resEl = document.getElementById('res');
+  resEl.innerText = num;
+  if (parseFloat(num) < target) {
+    let win = bet * (98 / target);
+    bal += win;
+    resEl.style.color = '#00e701';
+  } else {
+    resEl.style.color = '#ff4d4d';
+  }
+  localStorage.setItem('casino_balance', bal.toFixed(2));
+  document.getElementById('bal').innerText = bal.toFixed(2);
+}
+</script>
+</body>
+</html>
