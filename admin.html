@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Admin Panel</title>
+<style>
+  body { background:#0f1923; color:#fff; font-family:sans-serif; padding:15px; margin:0; }
+  .box { max-width:450px; margin:auto; }
+  .card { background:#1a2c38; padding:12px; border-radius:8px; margin-bottom:10px; border:1px solid #2f4553; }
+  button { padding:8px 12px; border:none; border-radius:5px; font-weight:bold; cursor:pointer; margin-top:8px; margin-right:6px; }
+  .ok { background:#00e701; color:#000; }
+  .no { background:#e53935; color:#fff; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h2 style="color:#ffd700;">🛡️ ADMIN APPROVAL PANEL</h2>
+  <div id="list">Loading requests...</div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, getDocs, doc, getDoc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  if (prompt("Admin Password daalein:") !== "durgesh123") {
+    document.body.innerHTML = "<h3>Access Denied!</h3>";
+    throw new Error("Wrong pass");
+  }
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCCoKGZK1iIiNKqeneexADQZZqdnSSWTKQ",
+    authDomain: "durgu-d159e.firebaseapp.com",
+    projectId: "durgu-d159e",
+    storageBucket: "durgu-d159e.firebasestorage.app",
+    messagingSenderId: "704002447779",
+    appId: "1:704002447779:web:cdaec8b0ce6df75eb7a216"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  async function loadReq() {
+    const q = query(collection(db, "transactions"), where("status", "==", "pending"));
+    const snap = await getDocs(q);
+    const list = document.getElementById('list');
+    list.innerHTML = snap.empty ? "<p>Koi pending request nahi hai.</p>" : "";
+
+    snap.forEach(d => {
+      let data = d.data();
+      let div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `
+        <b>${data.type.toUpperCase()}</b> — ₹${data.amount}<br>
+        User: ${data.phone}<br>
+        ${data.type === 'deposit' ? 'UTR: ' + data.utr : 'UPI: ' + data.upi}<br>
+        <button class="ok" onclick="approve('${d.id}', '${data.uid}', '${data.type}', ${data.amount})">Approve</button>
+        <button class="no" onclick="reject('${d.id}')">Reject</button>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  window.approve = async (txId, uid, type, amt) => {
+    if (type === 'deposit') {
+      let uRef = doc(db, "users", uid);
+      let uSnap = await getDoc(uRef);
+      let cur = uSnap.exists() ? parseFloat(uSnap.data().balance) : 0;
+      await updateDoc(uRef, { balance: cur + amt });
+    }
+    await updateDoc(doc(db, "transactions", txId), { status: "approved" });
+    alert("Approved!");
+    loadReq();
+  };
+
+  window.reject = async (txId) => {
+    await updateDoc(doc(db, "transactions", txId), { status: "rejected" });
+    alert("Rejected!");
+    loadReq();
+  };
+
+  loadReq();
+</script>
+</body>
+</html>
