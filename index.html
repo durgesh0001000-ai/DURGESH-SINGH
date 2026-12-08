@@ -1,17 +1,89 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Royal Casino — Arcade</title><link rel="stylesheet" href="/style.css"></head>
-<body><header><div class="brand">♛ ROYAL CASINO</div><span class="tag">ARCADE · POINTS ONLY</span></header><main>
-<section class="hero"><span class="tag">WELCOME TO THE ROYAL ARCADE</span><h1>PLAY LIKE ROYALTY</h1><p>Skill games, personal scores and friendly competition. No wagers, deposits, prizes or cash-out.</p><div class="stats"><span>Player <b id="player">Guest</b></span><span>Points <b id="points">0</b></span><span>Games <b id="games">0</b></span></div></section>
-<section class="auth panel"><div><h2>Player account</h2><p class="muted">Create an account or sign in to sync your points and leaderboard score.</p></div><div class="authgrid"><input id="username" placeholder="Username (for registration)" maxlength="18"><input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password (10+ characters)"><div class="actions"><button id="register">Register</button><button class="secondary" id="login">Log in</button><button class="secondary" id="logout">Log out</button></div></div><div id="authmsg" class="muted" aria-live="polite"></div></section>
-<h2 class="gold">Choose your challenge</h2><section class="games">
-<article class="panel" onclick="window.location.href='aviator.html'" style="cursor:pointer;"><div class="emoji">✈️</div><h3>Royal Aviator</h3><p>Cashout before the plane flies away for huge multipliers.</p><button class="btn" type="button" onclick="window.location.href='aviator.html'">Play aviator</button></article>
-<article class="panel" onclick="window.location.href='dice.html'" style="cursor:pointer;"><div class="emoji">🎲</div><h3>Royal Dice</h3><p>Set your target odds and roll the dice to multiply points.</p><button class="btn" type="button" onclick="window.location.href='dice.html'">Play dice</button></article>
-<article class="panel" onclick="window.location.href='mines.html'" style="cursor:pointer;"><div class="emoji">💣</div><h3>Royal Mines</h3><p>Uncover diamonds and avoid hidden bombs. Tap to play now.</p></article>
-<article class="panel"><div class="emoji">🧠</div><h3>Memory Match</h3><p>Match eight pairs. Earn up to 100 points.</p><button id="memory">Play memory</button></article>
-<article class="panel"><div class="emoji">⚡</div><h3>Reaction Test</h3><p>Tap only after the panel turns green. Earn up to 100 points.</p><button id="reaction">Play reaction</button></article>
-<article class="panel"><div class="emoji">🎯</div><h3>Number Target</h3><p>Find the hidden number in six attempts. Earn up to 70 points.</p><button id="target">Play target</button></article>
-<article class="panel"><div class="emoji">🏆</div><h3>Leaderboard</h3><p>See the top players on this demo site.</p><button class="secondary" id="refreshBoard">Refresh leaderboard</button><ol id="board"></ol></article></section>
-<section class="panel play"><h2 class="gold">Game area</h2><div id="game">Choose a game to begin.</div><div id="notice" class="muted" aria-live="polite"></div></section>
-<section class="panel admin" id="admin" hidden><h2 class="gold">Admin dashboard</h2><p class="muted">Player overview and limited virtual-point adjustments.</p><button id="refreshAdmin" class="secondary">Refresh admin data</button><div id="adminData"></div></section>
-<footer>Entertainment-only arcade. Virtual points have no monetary value and cannot be purchased, sold, transferred, wagered or withdrawn.</footer>
-</main><script src="/app.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Casino Arcade</title>
+<style>
+  body { background:#0f1923; color:#fff; font-family:sans-serif; margin:0; padding:15px; }
+  .header { display:flex; justify-content:space-between; align-items:center; background:#1a2c38; padding:12px 15px; border-radius:10px; margin-bottom:20px; border:1px solid #2f4553; flex-wrap:wrap; gap:10px; }
+  .brand { font-size:19px; font-weight:bold; color:#ffd700; }
+  .right-nav { display:flex; align-items:center; gap:8px; }
+  .bal { font-size:16px; font-weight:bold; color:#00e701; background:#0f1923; padding:6px 10px; border-radius:6px; }
+  .nav-btn { background:#00e701; color:#000; border:none; padding:7px 12px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px; text-decoration:none; }
+  .login-btn { background:#2f4553; color:#fff; }
+  h2 { color:#ffd700; margin-bottom:15px; }
+  .games { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+  .panel { background:#1a2c38; padding:15px; border-radius:10px; border:1px solid #2f4553; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; }
+  .emoji { font-size:32px; margin-bottom:8px; }
+  h3 { margin:5px 0; font-size:18px; }
+  p { color:#b1bad3; font-size:13px; margin-bottom:15px; }
+  .btn { background:#ffd700; color:#000; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; width:100%; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">👑 ROYAL CASINO</div>
+    <div class="right-nav">
+      <div class="bal">₹<span id="bal">0.00</span></div>
+      <a href="wallet.html" class="nav-btn">+ Wallet</a>
+      <a href="login.html" id="authBtn" class="nav-btn login-btn">Login</a>
+    </div>
+  </div>
+
+  <h2>Choose your game</h2>
+  <div class="games">
+    <div class="panel" onclick="window.location.href='mines.html'">
+      <div><div class="emoji">💣</div><h3>Royal Mines</h3><p>Uncover diamonds and avoid hidden bombs.</p></div>
+      <button class="btn">Play Mines</button>
+    </div>
+
+    <div class="panel" onclick="window.location.href='aviator.html'">
+      <div><div class="emoji">✈️</div><h3>Royal Aviator</h3><p>Cashout before the plane flies away.</p></div>
+      <button class="btn">Play Aviator</button>
+    </div>
+
+    <div class="panel" onclick="window.location.href='dice.html'">
+      <div><div class="emoji">🎲</div><h3>Royal Dice</h3><p>Roll under your target to multiply points.</p></div>
+      <button class="btn">Play Dice</button>
+    </div>
+  </div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCCoKGZK1iIiNKqeneexADQZZqdnSSWTKQ",
+    authDomain: "durgu-d159e.firebaseapp.com",
+    projectId: "durgu-d159e",
+    storageBucket: "durgu-d159e.firebasestorage.app",
+    messagingSenderId: "704002447779",
+    appId: "1:704002447779:web:cdaec8b0ce6df75eb7a216"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const uid = localStorage.getItem('user_uid');
+  const phone = localStorage.getItem('user_phone');
+
+  if (uid && phone) {
+    document.getElementById('authBtn').innerText = phone.slice(-4) + ' (Logout)';
+    document.getElementById('authBtn').onclick = (e) => {
+      e.preventDefault();
+      localStorage.clear();
+      window.location.reload();
+    };
+    getDoc(doc(db, "users", uid)).then(snap => {
+      if (snap.exists()) {
+        let b = parseFloat(snap.data().balance);
+        localStorage.setItem('casino_balance', b.toFixed(2));
+        document.getElementById('bal').innerText = b.toFixed(2);
+      }
+    });
+  } else {
+    document.getElementById('bal').innerText = (parseFloat(localStorage.getItem('casino_balance')) || 0).toFixed(2);
+  }
+</script>
+</body>
+</html>
