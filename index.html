@@ -1,89 +1,273 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Royal Casino Arcade</title>
-<style>
-  body { background:#0f1923; color:#fff; font-family:sans-serif; margin:0; padding:15px; }
-  .header { display:flex; justify-content:space-between; align-items:center; background:#1a2c38; padding:12px 15px; border-radius:10px; margin-bottom:20px; border:1px solid #2f4553; flex-wrap:wrap; gap:10px; }
-  .brand { font-size:19px; font-weight:bold; color:#ffd700; }
-  .right-nav { display:flex; align-items:center; gap:8px; }
-  .bal { font-size:16px; font-weight:bold; color:#00e701; background:#0f1923; padding:6px 10px; border-radius:6px; }
-  .nav-btn { background:#00e701; color:#000; border:none; padding:7px 12px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px; text-decoration:none; }
-  .login-btn { background:#2f4553; color:#fff; }
-  h2 { color:#ffd700; margin-bottom:15px; }
-  .games { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
-  .panel { background:#1a2c38; padding:15px; border-radius:10px; border:1px solid #2f4553; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; }
-  .emoji { font-size:32px; margin-bottom:8px; }
-  h3 { margin:5px 0; font-size:18px; }
-  p { color:#b1bad3; font-size:13px; margin-bottom:15px; }
-  .btn { background:#ffd700; color:#000; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; width:100%; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Royal Casino Pro - All Games</title>
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-bg: #131b2e;
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+            --green: #10b981;
+            --red: #ef4444;
+            --blue: #3b82f6;
+            --text: #f8fafc;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Navbar */
+        nav { background: var(--card-bg); padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 100; }
+        .logo { font-size: 1.4rem; font-weight: 800; color: var(--accent); letter-spacing: 1px; }
+        .wallet-box { background: #090d16; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--accent); display: flex; align-items: center; gap: 10px; font-weight: bold; }
+        .btn { background: var(--accent); color: #000; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: var(--accent-hover); transform: scale(1.02); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-danger { background: var(--red); color: white; }
+        .btn-green { background: var(--green); color: white; }
+        .btn-blue { background: var(--blue); color: white; }
+
+        /* Auth Screen */
+        #auth-screen { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .auth-card { background: var(--card-bg); padding: 30px; border-radius: 12px; width: 100%; max-width: 400px; border: 1px solid #1e293b; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+        .auth-card h2 { margin-bottom: 20px; text-align: center; color: var(--accent); }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 5px; font-size: 0.9rem; color: #94a3b8; }
+        .input-group input { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #334155; background: #090d16; color: white; }
+        .toggle-auth { text-align: center; margin-top: 15px; font-size: 0.9rem; color: #94a3b8; cursor: pointer; }
+        .toggle-auth span { color: var(--accent); text-decoration: underline; }
+
+        /* Main Lobby */
+        #lobby-screen { display: none; padding: 25px; max-width: 1200px; margin: 0 auto; width: 100%; }
+        .section-title { font-size: 1.3rem; margin-bottom: 15px; color: var(--accent); border-left: 4px solid var(--accent); padding-left: 10px; }
+        .games-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; margin-bottom: 30px; }
+        .game-card { background: var(--card-bg); border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #1e293b; transition: 0.25s; display: flex; flex-direction: column; justify-content: space-between; }
+        .game-card:hover { transform: translateY(-5px); border-color: var(--accent); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.15); }
+        .game-icon { font-size: 2.8rem; margin-bottom: 10px; }
+        .game-card h3 { margin-bottom: 8px; }
+        .game-card p { color: #94a3b8; font-size: 0.85rem; margin-bottom: 15px; }
+
+        /* Active Game Containers */
+        .game-view { display: none; background: var(--card-bg); padding: 25px; border-radius: 12px; border: 1px solid #334155; }
+        .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #334155; padding-bottom: 12px; }
+        .controls { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 20px; }
+        .controls input { padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; background: #090d16; color: white; width: 120px; font-weight: bold; }
+
+        /* Playing Cards Styling */
+        .cards-row { display: flex; gap: 10px; justify-content: center; min-height: 110px; margin: 15px 0; flex-wrap: wrap; }
+        .playing-card { width: 72px; height: 104px; background: #fff; color: #000; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; padding: 6px; font-weight: bold; font-size: 1.1rem; box-shadow: 0 4px 10px rgba(0,0,0,0.5); animation: dealCard 0.3s ease; }
+        .playing-card.red { color: #dc2626; }
+        .playing-card.hidden { background: linear-gradient(135deg, #1e3a8a, #b91c1c); color: transparent; border: 2px solid #fff; }
+        @keyframes dealCard { from { transform: translateY(-20px) scale(0.9); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+
+        /* Mines */
+        .mines-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 340px; margin: 20px auto; }
+        .mine-tile { aspect-ratio: 1; background: #1e293b; border-radius: 8px; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; cursor: pointer; border: 1px solid #334155; }
+        .mine-tile:hover { background: #334155; }
+        .mine-tile.revealed { background: #090d16; cursor: default; }
+
+        /* Aviator */
+        .aviator-screen { background: radial-gradient(circle at bottom left, #1e1b4b, #090d16); height: 220px; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 15px 0; border: 1px solid #334155; }
+        .multiplier-text { font-size: 3.5rem; font-weight: 800; color: var(--green); }
+
+        /* Roulette */
+        .roulette-wheel { width: 140px; height: 140px; border-radius: 50%; border: 8px solid var(--accent); margin: 15px auto; display: flex; justify-content: center; align-items: center; font-size: 2.2rem; font-weight: bold; background: #090d16; transition: transform 1.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .roulette-bets { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 15px; }
+
+        /* Dragon Tiger */
+        .dt-arena { display: flex; justify-content: space-around; align-items: center; background: #090d16; padding: 20px; border-radius: 10px; margin: 15px 0; border: 1px solid #334155; }
+        .dt-side { text-align: center; }
+        .status-banner { text-align: center; font-size: 1.1rem; font-weight: bold; margin: 10px 0; min-height: 28px; color: var(--accent); }
+    </style>
 </head>
 <body>
-  <div class="header">
-    <div class="brand">👑 ROYAL CASINO</div>
-    <div class="right-nav">
-      <div class="bal">₹<span id="bal">0.00</span></div>
-      <a href="wallet.html" class="nav-btn">+ Wallet</a>
-      <a href="login.html" id="authBtn" class="nav-btn login-btn">Login</a>
+
+    <!-- Navbar -->
+    <nav id="navbar" style="display: none;">
+        <div class="logo">👑 ROYAL CASINO PRO</div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="wallet-box">
+                <span>💰 ₹<span id="balance-display">1000.00</span></span>
+                <button class="btn" style="padding: 4px 10px; font-size: 0.8rem;" onclick="addBonus()">+ ₹500</button>
+            </div>
+            <button class="btn btn-danger" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- Login / Signup Screen -->
+    <div id="auth-screen">
+        <div class="auth-card">
+            <h2 id="auth-title">Login to Royal Casino</h2>
+            <div class="input-group">
+                <label>Username / Email</label>
+                <input type="text" id="username" placeholder="Enter username">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Enter password">
+            </div>
+            <button class="btn" style="width: 100%; padding: 12px;" onclick="handleAuth()" id="auth-btn">Login</button>
+            <div class="toggle-auth" onclick="toggleAuthMode()">
+                <p id="toggle-text">Don't have an account? <span>Sign Up</span></p>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <h2>Choose your game</h2>
-  <div class="games">
-    <div class="panel" onclick="window.location.href='mines.html'">
-      <div><div class="emoji">💣</div><h3>Royal Mines</h3><p>Uncover diamonds and avoid hidden bombs.</p></div>
-      <button class="btn">Play Mines</button>
-    </div>
+    <!-- Main Lobby -->
+    <div id="lobby-screen">
+        <div id="games-menu">
+            <h3 class="section-title">🔥 Crash & Instant Games</h3>
+            <div class="games-grid">
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon">✈️</div>
+                        <h3>Aviator</h3>
+                        <p>Live multiplier crash game. Plane udne par sahi time par Cash Out karein.</p>
+                    </div>
+                    <button class="btn" onclick="openGame('aviator')">Play Now</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon">💣</div>
+                        <h3>Mines</h3>
+                        <p>5x5 grid mein Gems kholein, Bombs se bachein aur multiplier badhayein.</p>
+                    </div>
+                    <button class="btn" onclick="openGame('mines')">Play Now</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon">🎲</div>
+                        <h3>Lucky Dice</h3>
+                        <p>1 se 100 ke beech roll par Over/Under 50 predict karein (1.9x payout).</p>
+                    </div>
+                    <button class="btn" onclick="openGame('dice')">Play Now</button>
+                </div>
+            </div>
 
-    <div class="panel" onclick="window.location.href='aviator.html'">
-      <div><div class="emoji">✈️</div><h3>Royal Aviator</h3><p>Cashout before the plane flies away.</p></div>
-      <button class="btn">Play Aviator</button>
-    </div>
+            <h3 class="section-title">♠️ Live Casino & Table Games</h3>
+            <div class="games-grid">
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon">🎡</div>
+                        <h3>European Roulette</h3>
+                        <p>Red/Black, Odd/Even ya Number par bet lagayein aur wheel spin karein.</p>
+                    </div>
+                    <button class="btn" onclick="openGame('roulette')">Play Now</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon">🃏</div>
+                        <h3>Blackjack 21</h3>
+                        <p>Dealer ko harayein! 21 ke sabse kareeb score banayein (2x / 2.5x payout).</p>
+                    </div>
+                    <button class="btn" onclick="openGame('blackjack')">Play Now</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon">🐉</div>
+                        <h3>Dragon Tiger</h3>
+                        <p>Fastest live card game! Kaunsa card bada hoga: Dragon ya Tiger?</p>
+                    </div>
+                    <button class="btn" onclick="openGame('dragontiger')">Play Now</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon">👑</div>
+                        <h3>Teen Patti (3 Cards)</h3>
+                        <p>Apne 3 cards se Dealer ke cards ko beat karein (Trail, Pure, Sequence).</p>
+                    </div>
+                    <button class="btn" onclick="openGame('teenpatti')">Play Now</button>
+                </div>
+            </div>
+        </div>
 
-    <div class="panel" onclick="window.location.href='dice.html'">
-      <div><div class="emoji">🎲</div><h3>Royal Dice</h3><p>Roll under your target to multiply points.</p></div>
-      <button class="btn">Play Dice</button>
-    </div>
-  </div>
+        <!-- 1. AVIATOR -->
+        <div id="game-aviator" class="game-view">
+            <div class="game-header">
+                <h3>✈️ Aviator Crash</h3>
+                <button class="btn" onclick="backToLobby()">← Lobby</button>
+            </div>
+            <div class="aviator-screen">
+                <div style="font-size: 2.5rem;">✈️</div>
+                <div class="multiplier-text" id="aviator-multiplier">1.00x</div>
+                <p id="aviator-status" style="color: #94a3b8; margin-top: 8px;">Place your bet to fly</p>
+            </div>
+            <div class="controls">
+                <label>Bet (₹):</label>
+                <input type="number" id="aviator-bet" value="100" min="10">
+                <button class="btn btn-green" id="aviator-bet-btn" onclick="startAviator()">Place Bet</button>
+                <button class="btn" id="aviator-cashout-btn" onclick="cashoutAviator()" style="display: none;">Cash Out</button>
+            </div>
+        </div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        <!-- 2. MINES -->
+        <div id="game-mines" class="game-view">
+            <div class="game-header">
+                <h3>💣 Mines</h3>
+                <button class="btn" onclick="backToLobby()">← Lobby</button>
+            </div>
+            <div class="controls">
+                <label>Bet (₹):</label>
+                <input type="number" id="mines-bet" value="100" min="10">
+                <button class="btn btn-green" id="mines-start-btn" onclick="startMines()">Start Game</button>
+                <button class="btn" id="mines-cashout-btn" onclick="cashoutMines()" style="display: none;">Cash Out (₹<span id="mines-win-amt">0</span>)</button>
+            </div>
+            <div class="mines-grid" id="mines-grid"></div>
+        </div>
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyCCoKGZK1iIiNKqeneexADQZZqdnSSWTKQ",
-    authDomain: "durgu-d159e.firebaseapp.com",
-    projectId: "durgu-d159e",
-    storageBucket: "durgu-d159e.firebasestorage.app",
-    messagingSenderId: "704002447779",
-    appId: "1:704002447779:web:cdaec8b0ce6df75eb7a216"
-  };
+        <!-- 3. DICE -->
+        <div id="game-dice" class="game-view">
+            <div class="game-header">
+                <h3>🎲 Lucky Dice</h3>
+                <button class="btn" onclick="backToLobby()">← Lobby</button>
+            </div>
+            <div style="text-align: center; padding: 20px;">
+                <p style="color: #94a3b8;">Roll Number (1 - 100)</p>
+                <div id="dice-number" style="font-size: 4rem; font-weight: bold; color: var(--accent); margin: 10px 0;">--</div>
+                <div class="status-banner" id="dice-msg">Choose Under 50 or Over 50</div>
+            </div>
+            <div class="controls">
+                <label>Bet (₹):</label>
+                <input type="number" id="dice-bet" value="100" min="10">
+                <button class="btn" onclick="playDice('under')">Under 50 (1.9x)</button>
+                <button class="btn btn-green" onclick="playDice('over')">Over 50 (1.9x)</button>
+            </div>
+        </div>
 
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const uid = localStorage.getItem('user_uid');
-  const phone = localStorage.getItem('user_phone');
+        <!-- 4. ROULETTE -->
+        <div id="game-roulette" class="game-view">
+            <div class="game-header">
+                <h3>🎡 European Roulette</h3>
+                <button class="btn" onclick="backToLobby()">← Lobby</button>
+            </div>
+            <div style="text-align: center;">
+                <div class="roulette-wheel" id="roulette-wheel">0</div>
+                <div class="status-banner" id="roulette-msg">Select a bet type and spin!</div>
+            </div>
+            <div class="controls">
+                <label>Bet (₹):</label>
+                <input type="number" id="roulette-bet" value="100" min="10">
+            </div>
+            <div class="roulette-bets">
+                <button class="btn btn-danger" onclick="spinRoulette('red')">🔴 RED (2x)</button>
+                <button class="btn" style="background: #0f172a; color: white; border: 1px solid #475569;" onclick="spinRoulette('black')">⚫ BLACK (2x)</button>
+                <button class="btn btn-blue" onclick="spinRoulette('even')">EVEN (2x)</button>
+                <button class="btn btn-blue" onclick="spinRoulette('odd')">ODD (2x)</button>
+                <button class="btn btn-green" onclick="spinRoulette('zero')">🟢 ZERO '0' (35x)</button>
+            </div>
+        </div>
 
-  if (uid && phone) {
-    document.getElementById('authBtn').innerText = phone.slice(-4) + ' (Logout)';
-    document.getElementById('authBtn').onclick = (e) => {
-      e.preventDefault();
-      localStorage.clear();
-      window.location.reload();
-    };
-    getDoc(doc(db, "users", uid)).then(snap => {
-      if (snap.exists()) {
-        let b = parseFloat(snap.data().balance);
-        localStorage.setItem('casino_balance', b.toFixed(2));
-        document.getElementById('bal').innerText = b.toFixed(2);
-      }
-    });
-  } else {
-    document.getElementById('bal').innerText = (parseFloat(localStorage.getItem('casino_balance')) || 0).toFixed(2);
-  }
-</script>
-</body>
-</html>
+        <!-- 5. BLACKJACK 21 -->
+        <div id="game-blackjack" class="game-view">
+            <div class="game-header">
+                <h3>🃏 Live Blackjack 21</h3>
+                <button class="btn" onclick="backToLobby()">← Lobby</button>
+            </div>
+            <div style="text-align: center;">
+                <p style="color: #94a3b8;">Dealer's Hand (<span id="bj-dealer-score">0</span>)</p>
+                <div class="cards-row" id="bj-dealer-cards"></div>
+                <div class="status-banner" id="bj-msg">Place bet & Deal cards</div>
+                <p style="color: #94a3b8;">Your Hand (<span id="bj-player-score">0</span>)</p>
+                <div
