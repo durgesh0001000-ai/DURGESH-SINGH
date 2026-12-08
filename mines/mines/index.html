@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Royal Mines - Casino Game</title>
+    <style>
+        body {
+            background-color: #0f1923;
+            color: white;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .header {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1a2c38;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .balance {
+            font-size: 18px;
+            font-weight: bold;
+            color: #00e701;
+        }
+        .controls {
+            width: 100%;
+            max-width: 400px;
+            background: #1a2c38;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        input, select, button {
+            padding: 12px;
+            border-radius: 6px;
+            border: none;
+            font-size: 16px;
+        }
+        input, select {
+            background: #0f1923;
+            color: white;
+            border: 1px solid #2f4553;
+        }
+        button {
+            background: #00e701;
+            color: #05080a;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:disabled {
+            background: #2f4553;
+            color: #888;
+        }
+        .cashout-btn {
+            background: #ff9800;
+            display: none;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 400px;
+        }
+        .tile {
+            aspect-ratio: 1;
+            background: #2f4553;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1a2c38;
+        }
+        .tile.safe {
+            background: #1a2c38;
+            box-shadow: none;
+        }
+        .tile.bomb {
+            background: #ff4d4d;
+            box-shadow: none;
+        }
+        .back-btn {
+            margin-top: 20px;
+            color: #b1bad3;
+            text-decoration: none;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>💣 <b>ROYAL MINES</b></div>
+        <div class="balance">₹ <span id="balance">1000.00</span></div>
+    </div>
+
+    <div class="controls">
+        <label>Bet Amount (₹)</label>
+        <input type="number" id="betAmount" value="50" min="10">
+        
+        <label>Mines (Bombs)</label>
+        <select id="minesCount">
+            <option value="3">3 Mines</option>
+            <option value="5" selected>5 Mines</option>
+            <option value="10">10 Mines</option>
+        </select>
+
+        <button id="betBtn" onclick="startGame()">Bet & Start</button>
+        <button id="cashoutBtn" class="cashout-btn" onclick="cashOut()">Cashout ₹<span id="winAmount">0</span></button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <a href="../index.html" class="back-btn">← Back to Main Lobby</a>
+
+    <script>
+        let balance = parseFloat(localStorage.getItem('casino_balance')) || 1000.00;
+        let currentBet = 0;
+        let mines = [];
+        let gameActive = false;
+        let revealedCount = 0;
+        let multiplier = 1.0;
+
+        document.getElementById('balance').innerText = balance.toFixed(2);
+
+        function createGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 25; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'tile';
+                tile.onclick = () => clickTile(i, tile);
+                grid.appendChild(tile);
+            }
+        }
+
+        function startGame() {
+            const bet = parseFloat(document.getElementById('betAmount').value);
+            const count = parseInt(document.getElementById('minesCount').value);
+
+            if (isNaN(bet) || bet <= 0 || bet > balance) {
+                alert("Sahi bet amount daalein!");
+                return;
+            }
+
+            balance -= bet;
+            updateBalance();
+            currentBet = bet;
+            revealedCount = 0;
+            multiplier = 1.0;
+            gameActive = true;
+
+            mines = [];
+            while (mines.length < count) {
+                let r = Math.floor(Math.random() * 25);
+                if (!mines.includes(r)) mines.push(r);
+            }
+
+            createGrid();
+            document.getElementById('betBtn').style.display = 'none';
+            document.getElementById('cashoutBtn').style.display = 'block';
+            document.getElementById('winAmount').innerText = currentBet.toFixed(2);
+        }
+
+        function clickTile(index, tile) {
+            if (!gameActive || tile.classList.contains('safe')) return;
+
+            if (mines.includes(index)) {
+                gameActive = false;
+                revealAll();
+                document.getElementById('betBtn').style.display = 'block';
+                document.getElementById('cashoutBtn').style.display = 'none';
+            } else {
+                tile.classList.add('safe');
+                tile.innerText = '💎';
+                revealedCount++;
+                const count = parseInt(document.getElementById('minesCount').value);
+                multiplier += (count * 0.08);
+                document.getElementById('winAmount').innerText = (currentBet * multiplier).toFixed(2);
+            }
+        }
+
+        function cashOut() {
+            if (!gameActive) return;
+            gameActive = false;
+            const win = currentBet * multiplier;
+            balance += win;
+            updateBalance();
+            revealAll();
+            document.getElementById('betBtn').style.display = 'block';
+            document.getElementById('cashoutBtn').style.display = 'none';
+            alert("Jeet gaye! ₹" + win.toFixed(2) + " wallet mein add ho gaye.");
+        }
+
+        function revealAll() {
+            const tiles = document.querySelectorAll('.tile');
+            tiles.forEach((tile, i) => {
+                if (mines.includes(i)) {
+                    tile.classList.add('bomb');
+                    tile.innerText = '💣';
+                } else if (!tile.classList.contains('safe')) {
+                    tile.classList.add('safe');
+                    tile.innerText = '💎';
+                    tile.style.opacity = '0.4';
+                }
+            });
+        }
+
+        function updateBalance() {
+            localStorage.setItem('casino_balance', balance.toFixed(2));
+            document.getElementById('balance').innerText = balance.toFixed(2);
+        }
+
+        createGrid();
+    </script>
+</body>
+</html>
