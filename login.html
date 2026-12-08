@@ -3,33 +3,62 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Royal Casino - Login / Signup</title>
+<title>Royal Casino - All Login Options</title>
 <style>
   body { background:#0f1923; color:#fff; font-family:sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; padding:15px; }
-  .box { width:100%; max-width:360px; background:#1a2c38; padding:20px; border-radius:10px; border:1px solid #2f4553; text-align:center; }
+  .box { width:100%; max-width:370px; background:#1a2c38; padding:20px; border-radius:10px; border:1px solid #2f4553; text-align:center; }
   h2 { color:#ffd700; margin-top:0; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tab { flex:1; padding:10px; background:#0f1923; color:#9ab; border:1px solid #2f4553; border-radius:6px; font-weight:bold; cursor:pointer; }
+  .tab.active { background:#ffd700; color:#000; border-color:#ffd700; }
   input, button { width:100%; padding:12px; margin:7px 0; border-radius:6px; border:none; font-size:15px; box-sizing:border-box; }
   input { background:#0f1923; color:#fff; border:1px solid #2f4553; }
   button { background:#00e701; color:#000; font-weight:bold; cursor:pointer; }
   .sec-btn { background:#2f4553; color:#fff; }
-  .google-btn { background:#fff; color:#000; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:12px; }
+  .google-btn { background:#fff; color:#000; margin-top:12px; }
   #msg { font-size:13px; margin-top:10px; color:#ff9800; word-break:break-word; }
+  #recaptcha-container { display:flex; justify-content:center; margin-top:8px; }
 </style>
 </head>
 <body>
 <div class="box">
   <h2>👑 ROYAL CASINO ID</h2>
-  <input type="text" id="userInput" placeholder="Mobile Number ya Gmail ID">
-  <input type="text" id="pass" placeholder="Password (min 6 chars)">
-  <button onclick="loginUser()">Login</button>
-  <button class="sec-btn" onclick="signupUser()">Create New ID (Signup)</button>
+
+  <div class="tabs">
+    <button class="tab active" id="tabPass" onclick="switchTab('pass')">Password Login</button>
+    <button class="tab" id="tabOtp" onclick="switchTab('otp')">Mobile OTP</button>
+  </div>
+
+  <!-- Password Login / Signup Section -->
+  <div id="passSection">
+    <input type="text" id="userInput" placeholder="10-Digit Mobile ya Gmail ID">
+    <input type="text" id="pass" placeholder="Password (min 6 chars)">
+    <button onclick="loginUser()">Login with Password</button>
+    <button class="sec-btn" onclick="signupUser()">Create New ID (Signup)</button>
+  </div>
+
+  <!-- Mobile OTP Section -->
+  <div id="otpSection" style="display:none;">
+    <input type="tel" id="otpPhone" placeholder="10-Digit Mobile (e.g. 9876543210)">
+    <button onclick="sendOTP()">Send SMS OTP</button>
+    <div id="otpVerifyBox" style="display:none; margin-top:8px;">
+      <input type="number" id="otpCode" placeholder="6-Digit OTP daalein">
+      <button onclick="verifyOTP()">Verify OTP & Login</button>
+    </div>
+    <div id="recaptcha-container"></div>
+  </div>
+
   <button class="google-btn" onclick="googleLogin()">🔵 Continue with Gmail (Google)</button>
   <div id="msg"></div>
 </div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { 
+    getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, 
+    GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+    RecaptchaVerifier, signInWithPhoneNumber 
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -46,6 +75,14 @@
   const db = getFirestore(app);
   const provider = new GoogleAuthProvider();
 
+  window.switchTab = (mode) => {
+    document.getElementById('passSection').style.display = mode === 'pass' ? 'block' : 'none';
+    document.getElementById('otpSection').style.display = mode === 'otp' ? 'block' : 'none';
+    document.getElementById('tabPass').classList.toggle('active', mode === 'pass');
+    document.getElementById('tabOtp').classList.toggle('active', mode === 'otp');
+    show('');
+  };
+
   function formatEmail(val) {
     val = val.trim().toLowerCase();
     if (val.includes('@')) return val;
@@ -54,57 +91,95 @@
   }
 
   async function saveAndRedirect(uid, label, isNew) {
-    const uRef = doc(db, "users", uid);
-    const snap = await getDoc(uRef);
     let bal = 50;
-    if (!snap.exists() || isNew) {
-      await setDoc(uRef, { phone: label, balance: 50, createdAt: new Date().toISOString() });
-    } else {
-      bal = parseFloat(snap.data().balance) || 0;
-    }
+    try {
+      const uRef = doc(db, "users", uid);
+      const snap = await getDoc(uRef);
+      if (!snap.exists() || isNew) {
+        await setDoc(uRef, { phone: label, balance: 50, createdAt: new Date().toISOString() });
+      } else {
+        bal = parseFloat(snap.data().balance) || 50;
+      }
+    } catch (e) {}
     localStorage.setItem('user_uid', uid);
     localStorage.setItem('user_phone', label);
     localStorage.setItem('casino_balance', bal.toFixed(2));
-    show('✅ Successful! Lobby khul rahi hai...');
-    setTimeout(() => window.location.href = 'index.html', 800);
+    show('✅ Login Successful! Lobby khul rahi hai...');
+    setTimeout(() => window.location.href = 'index.html', 700);
   }
 
+  // Handle Google Redirect Result (for iPad/Mobile Safari)
+  getRedirectResult(auth).then(res => {
+    if (res && res.user) saveAndRedirect(res.user.uid, res.user.email, false);
+  }).catch(e => { if(e.code) show('Google Error: ' + e.code); });
+
+  // 1. Password Signup
   window.signupUser = async () => {
     let raw = document.getElementById('userInput').value.trim();
     let pass = document.getElementById('pass').value.trim();
     let email = formatEmail(raw);
-    if (!email || pass.length < 6) return show('Sahi 10-digit Mobile Number ya Gmail ID aur min 6-char password daalein!');
+    if (!email || pass.length < 6) return show('Sahi 10-digit Mobile ya Gmail aur min 6-char password daalein!');
     show('ID ban rahi hai...');
     try {
       let cred = await createUserWithEmailAndPassword(auth, email, pass);
       await saveAndRedirect(cred.user.uid, raw, true);
     } catch (e) {
-      if (e.code === 'auth/email-already-in-use') show('Ye ID pehle se bani hai! Upar green Login button dabayein.');
-      else show('Error: ' + e.message);
+      show(e.code === 'auth/email-already-in-use' ? 'Ye ID pehle se bani hai! Login dabayein.' : 'Error: ' + e.code);
     }
   };
 
+  // 2. Password Login
   window.loginUser = async () => {
     let raw = document.getElementById('userInput').value.trim();
     let pass = document.getElementById('pass').value.trim();
     let email = formatEmail(raw);
-    if (!email || !pass) return show('Mobile/Gmail aur Password dono daalein!');
+    if (!email || !pass) return show('Mobile/Gmail aur Password daalein!');
     show('Login ho raha hai...');
     try {
       let cred = await signInWithEmailAndPassword(auth, email, pass);
       await saveAndRedirect(cred.user.uid, raw, false);
+    } catch (e) { show('❌ Galat ID ya Password! (' + e.code + ')'); }
+  };
+
+  // 3. Mobile OTP Send & Verify
+  window.sendOTP = async () => {
+    let num = document.getElementById('otpPhone').value.trim();
+    if (!/^\d{10}$/.test(num)) return show('10-digit mobile number daalein!');
+    show('OTP bheja ja raha hai...');
+    try {
+      if (!window.recaptchaVerifier) {
+        window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' });
+      }
+      window.confirmationResult = await signInWithPhoneNumber(auth, '+91' + num, window.recaptchaVerifier);
+      document.getElementById('otpVerifyBox').style.display = 'block';
+      show('✅ +91' + num + ' par OTP bhej diya gaya hai!');
     } catch (e) {
-      show('❌ Galat Mobile/Gmail ya Password!');
+      show('OTP Error: ' + e.code + ' (Firebase me Phone Auth enable karein)');
     }
   };
 
+  window.verifyOTP = async () => {
+    let code = document.getElementById('otpCode').value.trim();
+    if (code.length < 6) return show('6-digit OTP daalein!');
+    show('OTP check ho raha hai...');
+    try {
+      let res = await window.confirmationResult.confirm(code);
+      await saveAndRedirect(res.user.uid, res.user.phoneNumber, false);
+    } catch (e) { show('❌ Galat OTP! Dobara check karein.'); }
+  };
+
+  // 4. Gmail (Google) Login
   window.googleLogin = async () => {
     show('Google se connect ho raha hai...');
     try {
       let res = await signInWithPopup(auth, provider);
       await saveAndRedirect(res.user.uid, res.user.email, false);
     } catch (e) {
-      show('Google Login Error: ' + e.message);
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request') {
+        signInWithRedirect(auth, provider);
+      } else {
+        show('Google Error: ' + e.code);
+      }
     }
   };
 
