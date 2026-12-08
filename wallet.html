@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Wallet - Deposit & Withdraw</title>
+<style>
+  body { background:#0f1923; color:#fff; font-family:sans-serif; padding:15px; margin:0; }
+  .box { max-width:380px; margin:auto; background:#1a2c38; padding:15px; border-radius:10px; border:1px solid #2f4553; }
+  .top { display:flex; justify-content:space-between; font-size:18px; font-weight:bold; margin-bottom:15px; }
+  .bal { color:#00e701; }
+  .upi-box { background:#0f1923; padding:12px; border-radius:8px; border:1px dashed #ffd700; text-align:center; margin-bottom:12px; }
+  input, button { width:100%; padding:11px; margin:6px 0; border-radius:6px; border:none; font-size:15px; box-sizing:border-box; }
+  input { background:#0f1923; color:#fff; border:1px solid #2f4553; }
+  button { background:#00e701; color:#000; font-weight:bold; cursor:pointer; }
+  .w-btn { background:#ff9800; }
+  h3 { margin:15px 0 5px; color:#ffd700; font-size:16px; }
+  a { display:block; text-align:center; margin-top:15px; color:#9ab; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="top"><span>💳 WALLET</span><span class="bal">₹<span id="bal">0.00</span></span></div>
+
+  <h3>1. Deposit (Add Money)</h3>
+  <div class="upi-box">
+    <div style="font-size:13px;color:#9ab;">Is UPI ID par payment karein:</div>
+    <div style="font-size:17px;font-weight:bold;color:#ffd700;margin-top:4px;">6387027745@superyes</div>
+  </div>
+  <input type="number" id="depAmt" placeholder="Amount (Min ₹100)">
+  <input type="text" id="utr" placeholder="12-Digit UPI UTR / Ref Number">
+  <button onclick="reqDeposit()">Submit Deposit Request</button>
+
+  <h3>2. Withdraw Money</h3>
+  <input type="number" id="withAmt" placeholder="Withdraw Amount (Min ₹110)">
+  <input type="text" id="userUpi" placeholder="Apna UPI ID daalein (e.g. name@ybl)">
+  <button class="w-btn" onclick="reqWithdraw()">Submit Withdraw Request</button>
+
+  <div id="status" style="color:#00e701;font-size:13px;margin-top:10px;text-align:center;"></div>
+  <a href="index.html">← Back to Lobby</a>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, getDoc, updateDoc, addDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCCoKGZK1iIiNKqeneexADQZZqdnSSWTKQ",
+    authDomain: "durgu-d159e.firebaseapp.com",
+    projectId: "durgu-d159e",
+    storageBucket: "durgu-d159e.firebasestorage.app",
+    messagingSenderId: "704002447779",
+    appId: "1:704002447779:web:cdaec8b0ce6df75eb7a216"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const uid = localStorage.getItem('user_uid');
+  const phone = localStorage.getItem('user_phone');
+  if (!uid) window.location.href = 'login.html';
+
+  async function loadBal() {
+    let snap = await getDoc(doc(db, "users", uid));
+    if (snap.exists()) {
+      let b = parseFloat(snap.data().balance);
+      localStorage.setItem('casino_balance', b.toFixed(2));
+      document.getElementById('bal').innerText = b.toFixed(2);
+    }
+  }
+  loadBal();
+
+  window.reqDeposit = async () => {
+    let amt = parseFloat(document.getElementById('depAmt').value);
+    let utr = document.getElementById('utr').value.trim();
+    if (!amt || amt < 100 || utr.length < 10) return alert('Sahi Amount aur 12-digit UTR daalein!');
+    await addDoc(collection(db, "transactions"), {
+      uid, phone, type: "deposit", amount: amt, utr, status: "pending", time: new Date().toISOString()
+    });
+    document.getElementById('status').innerText = '✅ Deposit Request bhej di gayi! Admin check karke balance add karega.';
+  };
+
+  window.reqWithdraw = async () => {
+    let amt = parseFloat(document.getElementById('withAmt').value);
+    let upi = document.getElementById('userUpi').value.trim();
+    let curBal = parseFloat(localStorage.getItem('casino_balance')) || 0;
+    if (!amt || amt < 200 || amt > curBal || !upi.includes('@')) return alert('Sahi Amount aur UPI ID daalein!');
+    let newBal = curBal - amt;
+    await updateDoc(doc(db, "users", uid), { balance: newBal });
+    await addDoc(collection(db, "transactions"), {
+      uid, phone, type: "withdraw", amount: amt, upi, status: "pending", time: new Date().toISOString()
+    });
+    loadBal();
+    document.getElementById('status').innerText = '✅ Withdraw Request bhej di gayi! Payment jald aapke UPI par aayegi.';
+  };
+</script>
+</body>
+</html>
