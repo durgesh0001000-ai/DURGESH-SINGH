@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Mines</title>
+<style>
+  body { background:#0f1923; color:#fff; font-family:sans-serif; text-align:center; padding:15px; margin:0; }
+  .box { max-width:380px; margin:auto; background:#1a2c38; padding:15px; border-radius:10px; }
+  .top { display:flex; justify-content:space-between; font-size:18px; font-weight:bold; margin-bottom:15px; }
+  .bal { color:#00e701; }
+  input, select, button { width:100%; padding:12px; margin:6px 0; border-radius:6px; border:none; font-size:16px; box-sizing:border-box; }
+  input, select { background:#0f1923; color:#fff; border:1px solid #2f4553; }
+  button { background:#00e701; color:#000; font-weight:bold; cursor:pointer; }
+  #cashout { background:#ff9800; display:none; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:15px; }
+  .tile { aspect-ratio:1; background:#2f4553; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:24px; cursor:pointer; }
+  .safe { background:#101c24; }
+  .bomb { background:#e53935; }
+  a { display:inline-block; margin-top:15px; color:#9ab; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="top"><span>💣 ROYAL MINES</span><span class="bal">₹<span id="bal">1000</span></span></div>
+  <input type="number" id="bet" value="50" min="10" placeholder="Bet Amount">
+  <select id="mines">
+    <option value="3">3 Bombs</option>
+    <option value="5" selected>5 Bombs</option>
+    <option value="10">10 Bombs</option>
+  </select>
+  <button id="start" onclick="start()">Bet & Start</button>
+  <button id="cashout" onclick="cashout()">Cashout ₹<span id="win">0</span></button>
+  <div class="grid" id="grid"></div>
+  <a href="index.html">← Back to Lobby</a>
+</div>
+<script>
+let bal = parseFloat(localStorage.getItem('casino_balance')) || 1000;
+let bet = 0, bombs = [], active = false, mult = 1;
+document.getElementById('bal').innerText = bal.toFixed(2);
+
+function draw() {
+  const g = document.getElementById('grid');
+  g.innerHTML = '';
+  for (let i = 0; i < 25; i++) {
+    let d = document.createElement('div');
+    d.className = 'tile';
+    d.onclick = () => tap(i, d);
+    g.appendChild(d);
+  }
+}
+
+function start() {
+  bet = parseFloat(document.getElementById('bet').value);
+  let count = parseInt(document.getElementById('mines').value);
+  if (!bet || bet <= 0 || bet > bal) return alert('Sahi amount daalein!');
+  bal -= bet; save();
+  active = true; mult = 1; bombs = [];
+  while (bombs.length < count) {
+    let r = Math.floor(Math.random() * 25);
+    if (!bombs.includes(r)) bombs.push(r);
+  }
+  draw();
+  document.getElementById('start').style.display = 'none';
+  document.getElementById('cashout').style.display = 'block';
+  document.getElementById('win').innerText = bet.toFixed(2);
+}
+
+function tap(i, d) {
+  if (!active || d.classList.contains('safe')) return;
+  if (bombs.includes(i)) {
+    active = false; showAll();
+    document.getElementById('start').style.display = 'block';
+    document.getElementById('cashout').style.display = 'none';
+  } else {
+    d.classList.add('safe'); d.innerText = '💎';
+    mult += parseInt(document.getElementById('mines').value) * 0.08;
+    document.getElementById('win').innerText = (bet * mult).toFixed(2);
+  }
+}
+
+function cashout() {
+  if (!active) return;
+  active = false;
+  bal += bet * mult; save(); showAll();
+  document.getElementById('start').style.display = 'block';
+  document.getElementById('cashout').style.display = 'none';
+}
+
+function showAll() {
+  document.querySelectorAll('.tile').forEach((d, i) => {
+    if (bombs.includes(i)) { d.classList.add('bomb'); d.innerText = '💣'; }
+    else { d.classList.add('safe'); d.innerText = '💎'; }
+  });
+}
+
+function save() {
+  localStorage.setItem('casino_balance', bal.toFixed(2));
+  document.getElementById('bal').innerText = bal.toFixed(2);
+}
+draw();
+</script>
+</body>
+</html>
