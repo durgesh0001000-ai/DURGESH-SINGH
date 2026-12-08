@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royal Casino - Login / Signup</title>
+<style>
+  body { background:#0f1923; color:#fff; font-family:sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; padding:15px; }
+  .box { width:100%; max-width:360px; background:#1a2c38; padding:20px; border-radius:10px; border:1px solid #2f4553; text-align:center; }
+  h2 { color:#ffd700; margin-top:0; }
+  input, button { width:100%; padding:12px; margin:8px 0; border-radius:6px; border:none; font-size:15px; box-sizing:border-box; }
+  input { background:#0f1923; color:#fff; border:1px solid #2f4553; }
+  button { background:#00e701; color:#000; font-weight:bold; cursor:pointer; }
+  .sec-btn { background:#2f4553; color:#fff; }
+  #msg { font-size:13px; margin-top:10px; color:#ff9800; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>👑 ROYAL CASINO ID</h2>
+  <input type="text" id="phone" placeholder="Mobile Number (10 digits)">
+  <input type="password" id="pass" placeholder="Password (min 6 chars)">
+  <button onclick="loginUser()">Login</button>
+  <button class="sec-btn" onclick="signupUser()">Create New ID (Signup)</button>
+  <div id="msg"></div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCCoKGZK1iIiNKqeneexADQZZqdnSSWTKQ",
+    authDomain: "durgu-d159e.firebaseapp.com",
+    projectId: "durgu-d159e",
+    storageBucket: "durgu-d159e.firebasestorage.app",
+    messagingSenderId: "704002447779",
+    appId: "1:704002447779:web:cdaec8b0ce6df75eb7a216"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  window.signupUser = async () => {
+    let phone = document.getElementById('phone').value.trim();
+    let pass = document.getElementById('pass').value;
+    if (phone.length < 10 || pass.length < 6) return show('10-digit mobile aur min 6-char password daalein!');
+    let email = phone + "@royalcasino.in";
+    try {
+      let cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await setDoc(doc(db, "users", cred.user.uid), {
+        phone: phone,
+        balance: 50,
+        createdAt: new Date().toISOString()
+      });
+      localStorage.setItem('user_uid', cred.user.uid);
+      localStorage.setItem('user_phone', phone);
+      localStorage.setItem('casino_balance', '50.00');
+      show('ID Ban Gayi! ₹50 Signup Bonus mila. Redirecting...');
+      setTimeout(() => window.location.href = 'index.html', 1200);
+    } catch (e) { show(e.message); }
+  };
+
+  window.loginUser = async () => {
+    let phone = document.getElementById('phone').value.trim();
+    let pass = document.getElementById('pass').value;
+    let email = phone + "@royalcasino.in";
+    try {
+      let cred = await signInWithEmailAndPassword(auth, email, pass);
+      let snap = await getDoc(doc(db, "users", cred.user.uid));
+      let bal = snap.exists() ? snap.data().balance : 0;
+      localStorage.setItem('user_uid', cred.user.uid);
+      localStorage.setItem('user_phone', phone);
+      localStorage.setItem('casino_balance', parseFloat(bal).toFixed(2));
+      show('Login Successful! Redirecting...');
+      setTimeout(() => window.location.href = 'index.html', 1000);
+    } catch (e) { show('Galat Mobile Number ya Password!'); }
+  };
+
+  function show(t) { document.getElementById('msg').innerText = t; }
+</script>
+</body>
+</html>
